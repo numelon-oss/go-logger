@@ -35,7 +35,7 @@ var levelTags = []struct {
 	{"[DEBUG]", Cyan},
 }
 
-// Logger is a per-instance logger with level filtering and dual output
+// Logger is a per-instance logger with level filtering
 type Logger struct {
 	level  LogLevel
 	stdout io.Writer
@@ -45,10 +45,12 @@ type Logger struct {
 func New(level LogLevel) *Logger {
 	return &Logger{
 		level:  level,
-		stdout: os.Stdout,
+		stdout: os.Stderr,
 	}
 }
 
+// log writes a formatted log message to the Logger's output stream (stdout)
+// if the specified log level is enabled.
 func (l *Logger) log(level LogLevel, format string, args ...any) {
 	if l.level < level {
 		return
@@ -62,34 +64,28 @@ func (l *Logger) log(level LogLevel, format string, args ...any) {
 	_, _ = fmt.Fprint(l.stdout, coloured)
 }
 
-func (l *Logger) emptyLine(level LogLevel) {
-	if l.level > level {
-		return
-	}
-	_, _ = fmt.Fprintln(l.stdout)
-}
-
 // shortcut methods
+
 func (l *Logger) Error(format string, args ...any)   { l.log(LevelError, format, args...) }
 func (l *Logger) Warning(format string, args ...any) { l.log(LevelWarning, format, args...) }
 func (l *Logger) Info(format string, args ...any)    { l.log(LevelInfo, format, args...) }
 func (l *Logger) Debug(format string, args ...any)   { l.log(LevelDebug, format, args...) }
-func (l *Logger) P(format string, args ...any)       { l.log(LevelNone, format, args...) }
-
-//func (l *Logger) EmptyLine()                         { l.emptyLine(LevelInfo) }
+func (l *Logger) Print(format string, args ...any)   { l.log(LevelNone, format, args...) }
 
 // shared logger
-var shared *Logger
+var shared = New(LevelDebug)
 
-func InitShared(level LogLevel) {
-	shared = New(level)
+// Default Returns the default Logger which is automatically initialised
+// with a level of LevelDebug, for convenience.
+func Default() *Logger {
+	return shared
 }
 
-// WILL LITERALLY EXPLODE IF SHARED NOT INITIALISED
+func SetLevel(level LogLevel) { shared.level = level }
+func SetWriter(w io.Writer)   { shared.stdout = w }
+
 func Error(format string, args ...any)   { shared.log(LevelError, format, args...) }
 func Warning(format string, args ...any) { shared.log(LevelWarning, format, args...) }
 func Info(format string, args ...any)    { shared.log(LevelInfo, format, args...) }
 func Debug(format string, args ...any)   { shared.log(LevelDebug, format, args...) }
-func P(format string, args ...any)       { shared.log(LevelNone, format, args...) }
-
-//func EmptyLine()                         { shared.emptyLine(LevelInfo) }
+func Print(format string, args ...any)   { shared.log(LevelNone, format, args...) }
